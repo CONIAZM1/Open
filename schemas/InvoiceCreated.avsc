@@ -6,6 +6,7 @@
   "fields": [
     { "name": "InvoiceNumber", "type": "string", "doc": "The identifier assigned to the invoice." },
     { "name": "AmountMinor", "type": "long", "doc": "The invoice amount in the currency's minor units." },
-    { "name": "Currency", "type": "string", "doc": "The three-letter currency code." }
+    { "name": "Currency", "type": "string", "doc": "The three-letter currency code." },
+    { "name": "CustomerReference", "type": ["null", "string"], "default": null, "doc": "The customer's optional purchase reference. Readers use null for older invoices." }
   ]
 }
