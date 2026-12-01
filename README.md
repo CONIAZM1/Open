@@ -37,8 +37,11 @@ Every release attaches the same `.nupkg` that the workflow publishes to GitHub P
 
 ```powershell
 $feed = (New-Item -Force -ItemType Directory artifacts/feed).FullName
-$url = 'https://github.com/CONIAZM1/Open/releases/download/v1.0.0/Open.Contracts.1.0.0.nupkg'
-Invoke-WebRequest $url -OutFile (Join-Path $feed 'Open.Contracts.1.0.0.nupkg')
+foreach ($version in '1.0.0', '1.1.0') {
+    $file = "Open.Contracts.$version.nupkg"
+    $url = "https://github.com/CONIAZM1/Open/releases/download/v$version/$file"
+    Invoke-WebRequest $url -OutFile (Join-Path $feed $file)
+}
 $config = Join-Path $feed 'demo.config'
 $localSource = [System.Security.SecurityElement]::Escape($feed)
 @"
@@ -51,9 +54,10 @@ $localSource = [System.Security.SecurityElement]::Escape($feed)
 </configuration>
 "@ | Set-Content -Encoding utf8 $config
 dotnet restore Open.sln --configfile $config
+dotnet package list --project samples/Console/Open.Console.csproj --outdated --config $config --no-restore
 ```
 
-Use `dotnet run --no-restore` with each project above after this restore. Once both apps are built, their exchange runs with GitHub and the NuGet feed offline.
+The discovery command shows `[1.0.0]` requested, `1.0.0` resolved and `1.1.0` available. Use `dotnet run --no-restore` with each project above after this restore. Once both apps are built, their exchange runs with GitHub and the NuGet feed offline.
 
 ## Publish a contract set
 
@@ -67,6 +71,8 @@ Each stable tag versions the **entire set** in [schemas/](schemas). The .NET pac
 ## Show discovery and adoption
 
 The console and API share the sample's checked-in pin in [Directory.Packages.props](samples/Directory.Packages.props). Each executable receives its own DLL at publish time and can be deployed independently.
+
+For the live demo, open [Dependabot's adoption pull request](https://github.com/CONIAZM1/Open/pull/1). Its one-line diff changes the exact pin from `[1.0.0]` to `[1.1.0]`. Compare the proposed change with the file on `main`. You can also open [Discover contract updates](https://github.com/CONIAZM1/Open/actions/workflows/discovery.yml) and select **Run workflow** on `main` to query the published NuGet feed. The run summary shows requested, resolved and latest versions.
 
 | Demo step | Evidence to show |
 | --- | --- |
