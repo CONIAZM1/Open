@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # A version-update PR gives the consumer team an explicit adoption decision.
+  # NuGet sources are declared in the repository's NuGet.config.
+  - package-ecosystem: nuget
+    directory: /samples
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: Open.Contracts
