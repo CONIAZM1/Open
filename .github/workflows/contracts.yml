@@ -1,0 +1,91 @@
+name: Contract verification and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify schemas, package and binary consumers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0 # The exact previous tagged schemas are compatibility inputs.
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify the checkout
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            git merge-base --is-ancestor HEAD origin/main
+            if ($LASTEXITCODE -ne 0) { throw 'Release tags must point into main history.' }
+            ./eng/Verify.ps1 -ReleaseTag $env:GITHUB_REF_NAME
+          } else {
+            ./eng/Verify.ps1
+          }
+      - name: Keep the exact package that passed verification
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: verified-nuget
+          path: artifacts/*.nupkg
+          if-no-files-found: error
+
+  publish:
+    name: Publish the verified NuGet and GitHub Release
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write # Create the release and attach the package for a credential-free download.
+      packages: write # Publish to this repository owner's GitHub Packages NuGet registry.
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: verified-nuget
+          path: release
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish the bytes from the verification job
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          package="release/Open.Contracts.${version}.nupkg"
+          feed="https://nuget.pkg.github.com/${GITHUB_REPOSITORY_OWNER}/index.json"
+          dotnet nuget add source "$feed" --name github
+          export NuGetPackageSourceCredentials_github="Username=${GITHUB_ACTOR};Password=${GH_TOKEN};ValidAuthenticationTypes=Basic"
+          dotnet nuget push "$package" --source github --api-key "$GH_TOKEN" --skip-duplicate
+
+          # A retry might encounter an existing package version. Confirm its bytes before advertising it.
+          index=$(curl -fsS --user "${GITHUB_ACTOR}:${GH_TOKEN}" "$feed")
+          base=$(jq -er '.resources[] | select(.["@type"] == "PackageBaseAddress/3.0.0") | .["@id"]' <<<"$index")
+          curl -fsSL --retry 6 --retry-delay 2 --retry-all-errors --user "${GITHUB_ACTOR}:${GH_TOKEN}" \
+            "${base%/}/open.contracts/${version}/open.contracts.${version}.nupkg" -o downloaded.nupkg
+          cmp "$package" downloaded.nupkg
+
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$package" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "Open.Contracts ${version}" --generate-notes
+          elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name' | grep -Fxq "$(basename "$package")"; then
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$package")" --dir existing
+            cmp "$package" "existing/$(basename "$package")"
+          else
+            gh release upload "$TAG" "$package" --repo "$GITHUB_REPOSITORY"
+          fi
