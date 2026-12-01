@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- A new publication becomes visible in NuGet while the deployed applications keep this exact pin. -->
+    <PackageVersion Include="Open.Contracts" Version="[1.0.0]" />
+    <PackageVersion Include="Apache.Avro" Version="1.12.2" />
+  </ItemGroup>
+</Project>
