@@ -1,0 +1,52 @@
+name: Discover contract updates
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  discover:
+    name: Compare the console pin with GitHub Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore, build and query the contract feed
+        shell: bash
+        env:
+          NuGetPackageSourceCredentials_github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
+        run: |
+          set -euo pipefail
+          project=samples/Console/Open.Console.csproj
+          dotnet restore "$project" --configfile NuGet.config
+          dotnet build "$project" -c Release --no-restore
+          dotnet package list --project "$project" --no-restore --format json > "$RUNNER_TEMP/resolved.json"
+
+          # The producer feed is the sole authority for the latest Open.Contracts release.
+          config="$RUNNER_TEMP/discovery.config"
+          printf '<configuration><packageSources><clear/><add key="github" value="https://nuget.pkg.github.com/%s/index.json"/></packageSources></configuration>\n' "$GITHUB_REPOSITORY_OWNER" > "$config"
+          dotnet package list --project "$project" --no-restore --format json --outdated --config "$config" > "$RUNNER_TEMP/updates.json"
+
+          # An empty update list means up to date only when NuGet successfully queried the feed.
+          jq -e '(.problems // [] | length) == 0' "$RUNNER_TEMP/updates.json" >/dev/null
+          select_contract='.projects[].frameworks[].topLevelPackages[]? | select(.id == "Open.Contracts")'
+          requested=$(jq -er "$select_contract | .requestedVersion" "$RUNNER_TEMP/resolved.json")
+          resolved=$(jq -er "$select_contract | .resolvedVersion" "$RUNNER_TEMP/resolved.json")
+          [[ "$requested" == "[$resolved]" ]]
+          latest=$(jq -r "$select_contract | .latestVersion" "$RUNNER_TEMP/updates.json")
+          observation="Update available"
+          if [[ -z "$latest" ]]; then latest="$resolved"; observation="Up to date"; fi
+
+          {
+            printf '## Open.Contracts discovery\n\n'
+            printf '| Requested pin | Compiled with | Latest stable on GitHub Packages | Status |\n'
+            printf '| --- | --- | --- | --- |\n'
+            printf '| `%s` | `%s` | `%s` | %s |\n' "$requested" "$resolved" "$latest" "$observation"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
