@@ -1,0 +1,11 @@
+{
+  "type": "record",
+  "name": "PaymentRecorded",
+  "namespace": "Open.Contracts",
+  "doc": "The receiving service's acknowledgement of a payment decision.",
+  "fields": [
+    { "name": "PaymentId", "type": "string", "doc": "The reference assigned by the receiving service." },
+    { "name": "InvoiceNumber", "type": "string", "doc": "The invoice to which this acknowledgement belongs." },
+    { "name": "Accepted", "type": "boolean", "doc": "Whether the receiving service accepted the invoice." }
+  ]
+}
