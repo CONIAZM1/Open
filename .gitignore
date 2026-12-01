@@ -1,0 +1,10 @@
+# Visual Studio, .NET and local package artifacts
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.nupkg
+*.snupkg
+**/TestResults/
+artifacts/
