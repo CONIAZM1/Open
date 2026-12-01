@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The build tool uses .NET 10. The published assembly can also be referenced by older .NET applications. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <PackageId>Open.Contracts</PackageId>
+    <!-- A release tag sets PackageVersion. Let the SDK also use it for assembly metadata and append the source commit. -->
+    <Version Condition="'$(PackageVersion)' != ''">$(PackageVersion)</Version>
+    <Authors>Open contributors</Authors>
+    <Description>Plain .NET types and their embedded Apache Avro writer schemas for the Open contract exchange.</Description>
+    <RepositoryUrl>https://github.com/CONIAZM1/Open</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ContractSchemas>$(MSBuildProjectDirectory)/../../schemas</ContractSchemas>
+    <ContractCompiler>$(MSBuildProjectDirectory)/../../tools/Open.ContractCompiler/Open.ContractCompiler.csproj</ContractCompiler>
+    <GeneratedContracts>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/Contracts.g.cs</GeneratedContracts>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Build and restore the generator as a tool. Its executable and NuGet dependencies stay out of the public package. -->
+    <ProjectReference Include="$(ContractCompiler)" ReferenceOutputAssembly="false" PrivateAssets="all"
+                      Private="false" SkipGetTargetFrameworkProperties="true" />
+    <Compile Include="$(GeneratedContracts)" />
+    <None Include="PACKAGE.md" Pack="true" PackagePath="/" />
+    <!-- The wire adapter opens the exact writer schema from the loaded contract DLL, including during offline operation. -->
+    <EmbeddedResource Include="$(ContractSchemas)/*.avsc" LogicalName="Open.Contracts.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <Target Name="GenerateContractTypes" BeforeTargets="CoreCompile" DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <!-- Ask MSBuild for the executable's actual path so Debug, Release and redirected output directories work. -->
+    <MSBuild Projects="$(ContractCompiler)" Targets="GetTargetPath" Properties="Configuration=$(Configuration);TargetFramework=net10.0">
+      <Output TaskParameter="TargetOutputs" ItemName="_ContractCompilerAssembly" />
+    </MSBuild>
+    <Exec Command="dotnet &quot;@(_ContractCompilerAssembly)&quot; generate &quot;$(ContractSchemas)&quot; &quot;$(GeneratedContracts)&quot;" />
+    <ItemGroup>
+      <FileWrites Include="$(GeneratedContracts)" />
+    </ItemGroup>
+  </Target>
+</Project>
