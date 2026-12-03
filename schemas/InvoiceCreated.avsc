@@ -19,16 +19,9 @@
       "default": null
     },
     {
-      "name": "InvoiceDate",
-      "type": [
-        "null",
-        {
-          "type": "long",
-          "logicalType": "timestamp-millis"
-        }
-      ],
-      "default": null,
-      "doc": "The date the invoice was issued. Readers use null for older invoices."
+      "name": "SalesRegion2",
+      "type": [ "null", "string" ],
+      "default": null
     }
   ]
 }
