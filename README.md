@@ -14,7 +14,7 @@ flowchart LR
 
 ## Run the exchange
 
-Use a .NET 10 SDK and ASP.NET Core 10 runtime. Open [Open.sln](Open.sln) in Visual Studio 2026 or use two terminals in the repository root. The contracts library targets .NET Standard 2.0. The generator and sample hosts target .NET 10.
+Open [Open.Demo.sln](samples/Open.Demo.sln) in Visual Studio 2026 to run the console, API and shared wire adapter, or use two terminals in the repository root with the .NET 10 SDK and ASP.NET Core 10 runtime. In Solution Explorer, expand **Open.Console → Dependencies → Packages** to see the restored `Open.Contracts` package. The **NuGet configuration** solution folder shows the exact version pin and package feed. Use [Open.sln](Open.sln) when working on the generator or the contracts library itself.
 
 1. Restore the package. [NuGet.config](NuGet.config) routes `Open.Contracts` to the GitHub feed for `CONIAZM1`. For a developer restore, supply a GitHub credential authorized for package reads through your usual NuGet credential store. GitHub documents a classic token with `read:packages`. The public release download option below also works from a clean clone.
 2. Start the API and leave it running.
@@ -53,7 +53,7 @@ $localSource = [System.Security.SecurityElement]::Escape($feed)
   </packageSourceMapping>
 </configuration>
 "@ | Set-Content -Encoding utf8 $config
-dotnet restore Open.sln --configfile $config
+dotnet restore samples/Open.Demo.sln --configfile $config
 dotnet package list --project samples/Console/Open.Console.csproj --outdated --config $config --no-restore
 ```
 
