@@ -66,23 +66,40 @@ internal static partial class ContractSet
     {
         foreach (var (name, previous) in released)
         {
+            string file = $"schemas/{previous.Schema.Name}.avsc";
             if (!proposed.TryGetValue(name, out var next))
-                throw new InvalidDataException($"Previously published record {name} was removed or renamed.");
+                throw new InvalidDataException($"{file}: previously published record {name} was removed or renamed. Restore it under its published name.");
 
-            // A reader encountering old bytes has nothing to consume for a newly introduced field.
-            // Reject a missing default with a field-level diagnostic before asking Apache to check all promotions/unions.
-            foreach (var field in next.Schema.Fields)
+            var matchedFields = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var writer in previous.Schema.Fields)
             {
-                bool existed = previous.Schema.Fields.Any(existing => existing.Name == field.Name
-                    || (field.Aliases?.Contains(existing.Name) ?? false));
-                if (!existed && !next.Fields.Single(property => property.Name == field.Name).HasDefault)
-                    throw new InvalidDataException($"{name}.{field.Name} is new and needs an Avro default to read older data.");
+                if (!next.Schema.TryGetField(writer.Name, out var reader) && !next.Schema.TryGetFieldAlias(writer.Name, out reader))
+                    continue; // A reader may skip a field present only in the writer.
+
+                matchedFields.Add(reader.Name);
+                // A writer union can emit any branch. A shared null branch alone cannot establish compatibility.
+                IEnumerable<Schema> writerTypes = writer.Schema is UnionSchema union ? union.Schemas : [writer.Schema];
+                if (!writerTypes.All(reader.Schema.CanRead))
+                    throw new InvalidDataException($"{file}: {name}.{reader.Name} was published with writer type {AvroType(writer.Schema)}. " +
+                        $"The proposed reader type {AvroType(reader.Schema)} cannot read all previously written values. " +
+                        "Restore the published type. If the new representation is needed, add it as a separate field with an Avro default.");
+            }
+
+            foreach (var field in next.Fields)
+            {
+                if (!matchedFields.Contains(field.Name) && !field.HasDefault)
+                {
+                    string fix = field.Type.EndsWith('?') ? "Set its Avro default to null." : "Add an Avro default matching its type.";
+                    throw new InvalidDataException($"{file}: {name}.{field.Name} is new and needs an Avro default to read older data. {fix}");
+                }
             }
 
             if (!next.Schema.CanRead(previous.Schema))
-                throw new InvalidDataException($"{name}: the proposed reader schema cannot read the previously published writer schema.");
+                throw new InvalidDataException($"{file}: the proposed reader for {name} cannot read the published writer schema. Restore the published record definition.");
         }
     }
+
+    private static string AvroType(Schema schema) => schema is UnionSchema ? schema.ToString() : schema.Name;
 
     private static ContractField ReadField(JsonElement field, string recordName)
     {
@@ -131,7 +148,9 @@ internal static partial class ContractSet
             ("double", JsonValueKind.Number) when value.TryGetDouble(out double d) && double.IsFinite(d) => d.ToString("R", numberFormat) + "D",
             _ => null
         };
-        return literal ?? throw new InvalidDataException($"{field}: invalid default for {(nullable ? "optional " : "")}{type}.");
+        if (literal is not null) return literal;
+        string fix = nullable ? "Set its Avro default to null." : $"Use a JSON value representable as {type}.";
+        throw new InvalidDataException($"{field}: invalid default {value.GetRawText()} for {(nullable ? "optional " : "")}{type}. {fix}");
     }
 
     private static string Description(JsonElement item) =>
