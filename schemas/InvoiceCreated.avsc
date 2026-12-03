@@ -4,9 +4,21 @@
   "namespace": "Open.Contracts",
   "doc": "An invoice was issued in a specified currency.",
   "fields": [
-    { "name": "InvoiceNumber", "type": "string", "doc": "The identifier assigned to the invoice." },
-    { "name": "AmountMinor", "type": "long", "doc": "The invoice amount in the currency's minor units." },
-    { "name": "Currency", "type": "int", "doc": "The three-letter currency code." },
+    {
+      "name": "InvoiceNumber",
+      "type": "string",
+      "doc": "The identifier assigned to the invoice."
+    },
+    {
+      "name": "AmountMinor",
+      "type": "long",
+      "doc": "The invoice amount in the currency's minor units."
+    },
+    {
+      "name": "Currency",
+      "type": "long",
+      "doc": "The three-letter currency code."
+    },
     {
       "name": "CustomerReference",
       "type": [ "null", "string" ],
