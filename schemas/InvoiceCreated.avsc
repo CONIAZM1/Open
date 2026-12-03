@@ -16,7 +16,7 @@
     },
     {
       "name": "Currency",
-      "type": "long",
+      "type": "string",
       "doc": "The three-letter currency code."
     },
     {
