@@ -166,10 +166,31 @@ try {
     if ($baseline) {
         $previous = Export-Tag "v$baseline"
         $schemaArgs += (Join-Path $previous 'schemas')
+    }
+
+    # Identify the writer and reader before validation, so an error in the log has a release to compare with.
+    $comparison = if ($baseline) { "Open.Contracts $candidate against v$baseline" } else { "Open.Contracts $candidate (first release on this major line)" }
+    Write-Host "Validating Avro schemas for $comparison."
+    $diagnosticFile = Join-Path $temp.FullName 'schema-validation.stderr'
+    & dotnet @schemaArgs 2> $diagnosticFile
+    $validationExitCode = $LASTEXITCODE
+    $diagnostic = (Get-Content -LiteralPath $diagnosticFile -Raw)?.Trim()
+    if ($validationExitCode -ne 0) {
+        if (!$diagnostic) { $diagnostic = "See the compiler output above (exit code $validationExitCode)." }
+        $message = "Schema validation failed for $comparison. $diagnostic"
+        if ($env:GITHUB_ACTIONS -eq 'true') {
+            # Escape diagnostic text for GitHub's workflow-command format, including multiline parser errors.
+            $annotation = $message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host "::error title=Avro schema validation failed::$annotation"
+        }
+        throw $message
+    }
+    if ($diagnostic) { Write-Host $diagnostic }
+
+    if ($baseline) {
         Pack-Contracts $previous "$baseline" $null
         $baselinePackage = Join-Path $feed "Open.Contracts.$baseline.nupkg"
     }
-    Invoke-Checked dotnet $schemaArgs
     Pack-Contracts $tree $candidate $baselinePackage
 
     if (!(Test-Path -LiteralPath (Join-Path $feed "Open.Contracts.$pinned.nupkg"))) {
