@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Avro;
 
-namespace Open.ContractCompiler;
+namespace SafetyNational.Pathfinders.Avro.ContractCompiler;
 
 /// <summary>One published record, its Apache schema for compatibility checks and its fields in wire order.</summary>
 internal sealed record Contract(RecordSchema Schema, string Description, IReadOnlyList<ContractField> Fields);
@@ -13,7 +13,7 @@ internal sealed record ContractField(string Name, string Type, string? Initializ
 internal static partial class ContractSet
 {
     // The package maps one Avro name directly to one .NET type and one embedded writer schema.
-    private const string ContractNamespace = "Open.Contracts";
+    private const string ContractNamespace = "SafetyNational.Pathfinders.Avro.Contracts";
 
     /// <summary>Read and validate the entire set before generating any source or accepting a release.</summary>
     internal static SortedDictionary<string, Contract> Load(string directory)

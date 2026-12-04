@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "Open.Api": {
+    "SafetyNational.Pathfinders.Avro.Api": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": false,

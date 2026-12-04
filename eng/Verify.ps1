@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$temp = [IO.Directory]::CreateTempSubdirectory('open-contracts-')
+$temp = [IO.Directory]::CreateTempSubdirectory('safetynational-pathfinders-avro-contracts-')
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 $oldPackageCache = $env:NUGET_PACKAGES
 
@@ -18,7 +18,7 @@ function Invoke-Checked([string] $Program, [string[]] $Arguments) {
 }
 
 function Pack-Contracts([string] $tree, [string] $number, [string] $baselinePackage) {
-    $project = Join-Path $tree 'src/Open.Contracts/Open.Contracts.csproj'
+    $project = Join-Path $tree 'src/SafetyNational.Pathfinders.Avro.Contracts/SafetyNational.Pathfinders.Avro.Contracts.csproj'
     $arguments = @('pack', $project, '-c', 'Release', '-o', $feed,
         "-p:PackageVersion=$number", "-p:RestoreConfigFile=$config")
     if ($baselinePackage) {
@@ -44,18 +44,18 @@ function Publish-Samples([string] $tree, [string] $version, [string] $label) {
     $sampleRoot = Join-Path $tree 'samples'
     $pinFile = Join-Path $sampleRoot 'Directory.Packages.props'
     [xml] $pins = Get-Content -Raw -LiteralPath $pinFile
-    $reference = $pins.SelectSingleNode("//PackageVersion[@Include='Open.Contracts']")
+    $reference = $pins.SelectSingleNode("//PackageVersion[@Include='SafetyNational.Pathfinders.Avro.Contracts']")
     $reference.SetAttribute('Version', "[$version]")
     $pins.Save($pinFile)
 
     foreach ($app in 'Api', 'Console') {
-        $project = Join-Path $sampleRoot "$app/Open.$app.csproj"
+        $project = Join-Path $sampleRoot "$app/SafetyNational.Pathfinders.Avro.$app.csproj"
         $destination = Join-Path $temp.FullName "$label/$app"
-        Invoke-Checked dotnet @('publish', $project, '-c', 'Release', '-o', $destination, "-p:RestoreConfigFile=$config")
+        Invoke-Checked dotnet @('publish', $project, '-c', 'Release', '-o', $destination, '-p:UsePublishedContracts=true', "-p:RestoreConfigFile=$config")
         # Read the runtime manifest emitted by the build, independently of the version requested in XML.
-        $manifest = Get-Content -Raw (Join-Path $destination "Open.$app.deps.json") | ConvertFrom-Json
-        if (!$manifest.libraries.PSObject.Properties["Open.Contracts/$version"]) {
-            throw "$app did not resolve Open.Contracts $version."
+        $manifest = Get-Content -Raw (Join-Path $destination "SafetyNational.Pathfinders.Avro.$app.deps.json") | ConvertFrom-Json
+        if (!$manifest.libraries.PSObject.Properties["SafetyNational.Pathfinders.Avro.Contracts/$version"]) {
+            throw "$app did not resolve SafetyNational.Pathfinders.Avro.Contracts $version."
         }
     }
 }
@@ -65,7 +65,7 @@ function Test-Exchange([string] $server, [string] $client) {
     $stdout = Join-Path $temp.FullName "$server-$client.log"
     $stderr = Join-Path $temp.FullName "$server-$client.err"
     $options = @{
-        FilePath = 'dotnet'; ArgumentList = 'Open.Api.dll', '--urls', 'http://127.0.0.1:0'
+        FilePath = 'dotnet'; ArgumentList = 'SafetyNational.Pathfinders.Avro.Api.dll', '--urls', 'http://127.0.0.1:0'
         WorkingDirectory = (Join-Path $temp.FullName "$server/Api")
         PassThru = $true; RedirectStandardOutput = $stdout; RedirectStandardError = $stderr
     }
@@ -82,7 +82,7 @@ function Test-Exchange([string] $server, [string] $client) {
         if (!$address.Success) { throw "API startup failed. $log $(Get-Content -LiteralPath $stderr -Raw)" }
         $url = $address.Groups[1].Value
 
-        $console = Join-Path $temp.FullName "$client/Console/Open.Console.dll"
+        $console = Join-Path $temp.FullName "$client/Console/SafetyNational.Pathfinders.Avro.Console.dll"
         $transcript = @(& dotnet $console $url)
         $exitCode = $LASTEXITCODE
         $transcript | Out-Host
@@ -112,25 +112,35 @@ try {
     if ($ReleaseTag -and $ReleaseTag -cnotmatch $stableTag) {
         throw 'A stable release tag must have the form vMAJOR.MINOR.PATCH.'
     }
+    [xml] $samplePins = Get-Content -Raw (Join-Path $root 'samples/Directory.Packages.props')
+    $pinned = $samplePins.SelectSingleNode("//PackageVersion[@Include='SafetyNational.Pathfinders.Avro.Contracts']").GetAttribute('Version')
+    if ($pinned -cnotmatch '^\[(\d+\.\d+\.\d+)\]$') { throw "Expected an exact, stable sample pin; found $pinned." }
+    $pinned = $Matches[1]
+
     $tags = @()
     $headCommit = git rev-parse --verify -q HEAD
     if ($headCommit) {
-        $tags = @(git tag --merged HEAD)
+        $mergedTags = @(git tag --merged HEAD)
         if ($LASTEXITCODE -ne 0) { throw 'Read the release tags from a full Git checkout.' }
+        foreach ($tag in $mergedTags | Where-Object { $_ -cmatch $stableTag }) {
+            $projectAtTag = git ls-tree --name-only $tag -- 'src/SafetyNational.Pathfinders.Avro.Contracts/SafetyNational.Pathfinders.Avro.Contracts.csproj'
+            if ($LASTEXITCODE -ne 0) { throw "Could not inspect release tag $tag." }
+            if ($projectAtTag) { $tags += $tag }
+            else { Write-Host "Ignoring pre-migration tag $tag (different package and Avro names)." }
+        }
     }
-    $versions = @($tags | Where-Object { $_ -cmatch $stableTag } | ForEach-Object { [version]($_.Substring(1)) } | Sort-Object -Descending)
+    $versions = @($tags | ForEach-Object { [version]($_.Substring(1)) } | Sort-Object -Descending)
 
-    # Local builds after the first release use an unpublished version above the current baseline.
-    # The empty catalog bootstraps at 1.0.0 so the first exact consumer pin can restore.
+    # Before the first release, build the exact version needed by the samples.
     $candidate = if ($ReleaseTag) { $ReleaseTag.Substring(1) }
         elseif ($versions.Count) { '{0}.{1}.{2}-ci' -f $versions[0].Major, $versions[0].Minor, ($versions[0].Build + 1) }
-        else { '1.0.0' }
+        else { $pinned }
     $baseline = if ($ReleaseTag) {
         $number = [version]$candidate
         $versions | Where-Object { $_.Major -eq $number.Major -and $_ -lt $number } | Select-Object -First 1
     } else { $versions | Select-Object -First 1 }
 
-    # One private feed and cache for the entire run. Even an already installed Open.Contracts cannot mask a bad package.
+    # One private feed and cache for the entire run. Even an already installed SafetyNational.Pathfinders.Avro.Contracts cannot mask a bad package.
     $feed = (New-Item -ItemType Directory -Path (Join-Path $temp.FullName 'feed')).FullName
     $env:NUGET_PACKAGES = Join-Path $temp.FullName 'packages'
     $config = Join-Path $temp.FullName 'NuGet.config'
@@ -139,7 +149,7 @@ try {
 <configuration>
   <packageSources><clear/><add key="build" value="$escapedFeed"/><add key="nuget.org" value="https://api.nuget.org/v3/index.json"/></packageSources>
   <packageSourceMapping>
-    <packageSource key="build"><package pattern="Open.Contracts"/></packageSource>
+    <packageSource key="build"><package pattern="SafetyNational.Pathfinders.Avro.Contracts"/></packageSource>
     <packageSource key="nuget.org"><package pattern="*"/></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -155,12 +165,8 @@ try {
         $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
         Copy-Item -LiteralPath $file -Destination $target
     }
-    [xml] $samplePins = Get-Content -Raw (Join-Path $tree 'samples/Directory.Packages.props')
-    $pinned = $samplePins.SelectSingleNode("//PackageVersion[@Include='Open.Contracts']").GetAttribute('Version')
-    if ($pinned -cnotmatch '^\[(\d+\.\d+\.\d+)\]$') { throw "Expected an exact, stable sample pin; found $pinned." }
-    $pinned = $Matches[1]
 
-    $schemaArgs = @('run', '--project', (Join-Path $tree 'tools/Open.ContractCompiler'), '-c', 'Release',
+    $schemaArgs = @('run', '--project', (Join-Path $tree 'tools/SafetyNational.Pathfinders.Avro.ContractCompiler'), '-c', 'Release',
         "-p:RestoreConfigFile=$config", '--', 'validate', (Join-Path $tree 'schemas'))
     $baselinePackage = $null
     if ($baseline) {
@@ -169,7 +175,7 @@ try {
     }
 
     # Identify the writer and reader before validation, so an error in the log has a release to compare with.
-    $comparison = if ($baseline) { "Open.Contracts $candidate against v$baseline" } else { "Open.Contracts $candidate (first release on this major line)" }
+    $comparison = if ($baseline) { "SafetyNational.Pathfinders.Avro.Contracts $candidate against v$baseline" } else { "SafetyNational.Pathfinders.Avro.Contracts $candidate (first release on this major line)" }
     Write-Host "Validating Avro schemas for $comparison."
     $diagnosticFile = Join-Path $temp.FullName 'schema-validation.stderr'
     & dotnet @schemaArgs 2> $diagnosticFile
@@ -189,11 +195,11 @@ try {
 
     if ($baseline) {
         Pack-Contracts $previous "$baseline" $null
-        $baselinePackage = Join-Path $feed "Open.Contracts.$baseline.nupkg"
+        $baselinePackage = Join-Path $feed "SafetyNational.Pathfinders.Avro.Contracts.$baseline.nupkg"
     }
     Pack-Contracts $tree $candidate $baselinePackage
 
-    if (!(Test-Path -LiteralPath (Join-Path $feed "Open.Contracts.$pinned.nupkg"))) {
+    if (!(Test-Path -LiteralPath (Join-Path $feed "SafetyNational.Pathfinders.Avro.Contracts.$pinned.nupkg"))) {
         if ($tags -cnotcontains "v$pinned") { throw "Missing tag v$pinned for the pinned sample." }
         Pack-Contracts (Export-Tag "v$pinned") $pinned $null
     }
@@ -215,8 +221,8 @@ try {
     }
 
     $null = [IO.Directory]::CreateDirectory($output)
-    Copy-Item -LiteralPath (Join-Path $feed "Open.Contracts.$candidate.nupkg") -Destination $output
-    Write-Host "Verified Open.Contracts $candidate. Consumer pin: $pinned. Package directory: $output"
+    Copy-Item -LiteralPath (Join-Path $feed "SafetyNational.Pathfinders.Avro.Contracts.$candidate.nupkg") -Destination $output
+    Write-Host "Verified SafetyNational.Pathfinders.Avro.Contracts $candidate. Consumer pin: $pinned. Package directory: $output"
 } finally {
     Pop-Location
     $env:NUGET_PACKAGES = $oldPackageCache

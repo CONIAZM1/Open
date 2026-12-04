@@ -1,8 +1,8 @@
 using System.Net.Http.Headers;
-using Open.Contracts;
-using Open.Wire;
+using SafetyNational.Pathfinders.Avro.Contracts;
+using SafetyNational.Pathfinders.Avro.Wire;
 
-namespace Open.Api;
+namespace SafetyNational.Pathfinders.Avro.Api;
 
 internal static class Program
 {
@@ -55,9 +55,9 @@ internal static class Program
 
         // These two diagnostic headers make the mixed-version demo observable without changing the receipt schema.
         // In particular, a v1.1 reader obtains a null default from a v1.0 writer that never sent CustomerReference.
-        context.Response.Headers["X-Open-Contracts-Version"] = ContractMessage.PackageVersion;
+        context.Response.Headers["X-SafetyNational-Pathfinders-Avro-Contracts-Version"] = ContractMessage.PackageVersion;
         var optional = typeof(InvoiceCreated).GetProperty("CustomerReference");
-        context.Response.Headers["X-Open-Reader-CustomerReference"] =
+        context.Response.Headers["X-SafetyNational-Pathfinders-Avro-Reader-CustomerReference"] =
             optional is null ? "absent" : optional.GetValue(invoice) is null ? "default-null" : "present";
         return Results.Bytes(ContractMessage<PaymentRecorded>.Encode(payment), ContractMessage.MediaType);
     }

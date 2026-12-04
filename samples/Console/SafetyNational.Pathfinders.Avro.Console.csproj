@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SafetyNational.Pathfinders.Avro.Contracts" Condition="'$(UsePublishedContracts)' == 'true'" />
+    <ProjectReference Include="../../src/SafetyNational.Pathfinders.Avro.Contracts/SafetyNational.Pathfinders.Avro.Contracts.csproj" Condition="'$(UsePublishedContracts)' != 'true'" />
+    <ProjectReference Include="../Wire/SafetyNational.Pathfinders.Avro.Wire.csproj" />
+  </ItemGroup>
+</Project>

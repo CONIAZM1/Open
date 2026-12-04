@@ -8,4 +8,4 @@ updates:
     schedule:
       interval: weekly
     allow:
-      - dependency-name: Open.Contracts
+      - dependency-name: SafetyNational.Pathfinders.Avro.Contracts

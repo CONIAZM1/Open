@@ -4,17 +4,20 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>10.0</LangVersion>
     <Nullable>enable</Nullable>
-    <PackageId>Open.Contracts</PackageId>
+	  
+	<!-- This is the name of the package we're generating on github --> 
+    <PackageId>SafetyNational.Pathfinders.Avro.Contracts</PackageId>
+	  
     <!-- A release tag sets PackageVersion. Let the SDK also use it for assembly metadata and append the source commit. -->
     <Version Condition="'$(PackageVersion)' != ''">$(PackageVersion)</Version>
-    <Authors>Open contributors</Authors>
-    <Description>Plain .NET types and their embedded Apache Avro writer schemas for the Open contract exchange.</Description>
-    <RepositoryUrl>https://github.com/CONIAZM1/Open</RepositoryUrl>
+    <Authors>SafetyNational.Pathfinders.Avro contributors</Authors>
+    <Description>Plain .NET types and their embedded Apache Avro writer schemas for the SafetyNational.Pathfinders.Avro contract exchange.</Description>
+    <RepositoryUrl>https://github.com/CONIAZM1/SafetyNational.Pathfinders.Avro</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <ContractSchemas>$(MSBuildProjectDirectory)/../../schemas</ContractSchemas>
-    <ContractCompiler>$(MSBuildProjectDirectory)/../../tools/Open.ContractCompiler/Open.ContractCompiler.csproj</ContractCompiler>
+    <ContractCompiler>$(MSBuildProjectDirectory)/../../tools/SafetyNational.Pathfinders.Avro.ContractCompiler/SafetyNational.Pathfinders.Avro.ContractCompiler.csproj</ContractCompiler>
     <GeneratedContracts>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/Contracts.g.cs</GeneratedContracts>
   </PropertyGroup>
 
@@ -25,7 +28,7 @@
     <Compile Include="$(GeneratedContracts)" />
     <None Include="PACKAGE.md" Pack="true" PackagePath="/" />
     <!-- The wire adapter opens the exact writer schema from the loaded contract DLL, including during offline operation. -->
-    <EmbeddedResource Include="$(ContractSchemas)/*.avsc" LogicalName="Open.Contracts.%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="$(ContractSchemas)/*.avsc" LogicalName="SafetyNational.Pathfinders.Avro.Contracts.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 
   <Target Name="GenerateContractTypes" BeforeTargets="CoreCompile" DependsOnTargets="ResolveProjectReferences"

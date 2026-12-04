@@ -5,25 +5,25 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.Contracts", "src\Open.Contracts\Open.Contracts.csproj", "{17C0C202-5DAF-4652-B0FB-BF5ECBDBB8E5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.Contracts", "src\SafetyNational.Pathfinders.Avro.Contracts\SafetyNational.Pathfinders.Avro.Contracts.csproj", "{17C0C202-5DAF-4652-B0FB-BF5ECBDBB8E5}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.ContractCompiler", "tools\Open.ContractCompiler\Open.ContractCompiler.csproj", "{CF3F3BC7-1FA6-4A7A-9C79-512CDDE97DBF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.ContractCompiler", "tools\SafetyNational.Pathfinders.Avro.ContractCompiler\SafetyNational.Pathfinders.Avro.ContractCompiler.csproj", "{CF3F3BC7-1FA6-4A7A-9C79-512CDDE97DBF}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{5D20AA90-6969-D8BD-9DCD-8634F4692FDA}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Api", "Api", "{5F123138-6457-B4A4-ED58-956E4CD6984E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.Api", "samples\Api\Open.Api.csproj", "{B002520F-8B66-43DB-9480-FAC14F2F2976}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.Api", "samples\Api\SafetyNational.Pathfinders.Avro.Api.csproj", "{B002520F-8B66-43DB-9480-FAC14F2F2976}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Wire", "Wire", "{E7CC28A1-2997-695A-D10D-5FB708CC23C9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.Wire", "samples\Wire\Open.Wire.csproj", "{451660C5-73FA-4D81-AC16-574929EC72A0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.Wire", "samples\Wire\SafetyNational.Pathfinders.Avro.Wire.csproj", "{451660C5-73FA-4D81-AC16-574929EC72A0}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Console", "Console", "{315CA803-6594-2960-E914-1C74C996C958}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.Console", "samples\Console\Open.Console.csproj", "{F290BAE8-F0EB-423D-A364-4ED0AF8DB5D0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.Console", "samples\Console\SafetyNational.Pathfinders.Avro.Console.csproj", "{F290BAE8-F0EB-423D-A364-4ED0AF8DB5D0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
