@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Avro.IO;
 
-namespace SafetyNational.Pathfinders.Avro.Wire;
+namespace Open.Wire;
 
 /// <summary>Checks the demo's one-record, uncompressed OCF profile before handing external bytes to Apache Avro.</summary>
 internal static class EnvelopeBounds

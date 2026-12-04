@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Avro;
 
-namespace SafetyNational.Pathfinders.Avro.ContractCompiler;
+namespace Open.ContractCompiler;
 
 /// <summary>Commands used by the package build and the pull request or release compatibility check.</summary>
 internal static class Program
@@ -10,7 +10,7 @@ internal static class Program
     {
         if (args is not (["generate", _, _] or ["validate", _] or ["validate", _, _]))
         {
-            Console.Error.WriteLine("Usage: SafetyNational.Pathfinders.Avro.ContractCompiler validate <schemas> [previous-schemas] | generate <schemas> <output.g.cs>");
+            Console.Error.WriteLine("Usage: Open.ContractCompiler validate <schemas> [previous-schemas] | generate <schemas> <output.g.cs>");
             return 2;
         }
 

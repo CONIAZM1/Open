@@ -1,8 +1,8 @@
 using System.Net.Http.Headers;
-using SafetyNational.Pathfinders.Avro.Contracts;
-using SafetyNational.Pathfinders.Avro.Wire;
+using Open.Contracts;
+using Open.Wire;
 
-namespace SafetyNational.Pathfinders.Avro.Client;
+namespace Open.Client;
 
 internal static class Program
 {
@@ -13,13 +13,12 @@ internal static class Program
         if (args.Length > 1 || !Uri.TryCreate(endpoint, UriKind.Absolute, out var address)
             || address.Scheme is not ("http" or "https"))
         {
-            Console.Error.WriteLine("Usage: SafetyNational.Pathfinders.Avro.Console [http://localhost:5080/]");
+            Console.Error.WriteLine("Usage: Open.Console [http://localhost:5080/]");
             return 2;
         }
         try
         {
             await SendInvoiceAsync(address);
-            Console.ReadLine();
             return 0;
         }
         catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or OperationCanceledException)
@@ -59,8 +58,8 @@ internal static class Program
         if (!payment.Accepted || payment.InvoiceNumber != invoice.InvoiceNumber || payment.PaymentId != "PAY-" + invoice.InvoiceNumber)
             throw new InvalidDataException("The decoded payment does not confirm this invoice.");
 
-        Console.WriteLine($"Server contract: {Header(response, "X-SafetyNational-Pathfinders-Avro-Contracts-Version")}");
-        Console.WriteLine($"Server reader CustomerReference: {Header(response, "X-SafetyNational-Pathfinders-Avro-Reader-CustomerReference")}");
+        Console.WriteLine($"Server contract: {Header(response, "X-Open-Contracts-Version")}");
+        Console.WriteLine($"Server reader CustomerReference: {Header(response, "X-Open-Reader-CustomerReference")}");
         Console.WriteLine($"Response: {receipt.Length} bytes, OCF magic {Convert.ToHexString(receipt.AsSpan(0, 4))}");
         Console.WriteLine($"Decoded receipt: {payment.PaymentId}, invoice {payment.InvoiceNumber}, accepted {payment.Accepted}");
         Console.WriteLine("Binary round trip verified.");

@@ -2,9 +2,9 @@ using System.Reflection;
 using Avro;
 using Avro.File;
 using Avro.Generic;
-using SafetyNational.Pathfinders.Avro.Contracts;
+using Open.Contracts;
 
-namespace SafetyNational.Pathfinders.Avro.Wire;
+namespace Open.Wire;
 
 /// <summary>Transport conventions shared by the HTTP sender and receiver.</summary>
 public static class ContractMessage
@@ -63,7 +63,6 @@ public static class ContractMessage<T> where T : class, new()
     {
         if (bytes.Length > ContractMessage.MaximumBytes)
             throw new MessageTooLargeException();
-
         using var input = new MemoryStream(bytes, writable: false);
         try
         {

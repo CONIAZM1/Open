@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "InvoiceCreated",
-  "namespace": "SafetyNational.Pathfinders.Avro.Contracts",
+  "namespace": "Open.Contracts",
   "doc": "An invoice was issued in a specified currency.",
   "fields": [
     {

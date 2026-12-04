@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "PaymentRecorded",
-  "namespace": "SafetyNational.Pathfinders.Avro.Contracts",
+  "namespace": "Open.Contracts",
   "doc": "The receiving service's acknowledgement of a payment decision.",
   "fields": [
     { "name": "PaymentId", "type": "string", "doc": "The reference assigned by the receiving service." },

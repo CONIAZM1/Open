@@ -8,7 +8,6 @@
   <ItemGroup>
     <!-- Serialization belongs to the transport adapter. The published POCO library has no Avro dependency. -->
     <PackageReference Include="Apache.Avro" />
-    <PackageReference Include="SafetyNational.Pathfinders.Avro.Contracts" Condition="'$(UsePublishedContracts)' == 'true'" />
-    <ProjectReference Include="../../src/SafetyNational.Pathfinders.Avro.Contracts/SafetyNational.Pathfinders.Avro.Contracts.csproj" Condition="'$(UsePublishedContracts)' != 'true'" />
+    <PackageReference Include="Open.Contracts" />
   </ItemGroup>
 </Project>

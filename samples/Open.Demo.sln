@@ -3,11 +3,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.Api", "Api\SafetyNational.Pathfinders.Avro.Api.csproj", "{670063F7-4C0B-4B67-A2CE-0D5D8E75D409}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.Api", "Api\Open.Api.csproj", "{670063F7-4C0B-4B67-A2CE-0D5D8E75D409}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.Console", "Console\SafetyNational.Pathfinders.Avro.Console.csproj", "{E72845AF-FE4D-45A4-BD01-651FB258EC30}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.Console", "Console\Open.Console.csproj", "{E72845AF-FE4D-45A4-BD01-651FB258EC30}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafetyNational.Pathfinders.Avro.Wire", "Wire\SafetyNational.Pathfinders.Avro.Wire.csproj", "{6649E957-7656-4AF7-B499-AF33EE721E3C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Open.Wire", "Wire\Open.Wire.csproj", "{6649E957-7656-4AF7-B499-AF33EE721E3C}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "NuGet configuration", "NuGet configuration", "{11429C95-2809-4A98-8EEB-53B61728562F}"
 	ProjectSection(SolutionItems) = preProject

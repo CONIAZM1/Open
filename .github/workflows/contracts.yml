@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          package="release/SafetyNational.Pathfinders.Avro.Contracts.${version}.nupkg"
+          package="release/Open.Contracts.${version}.nupkg"
           feed="https://nuget.pkg.github.com/${GITHUB_REPOSITORY_OWNER}/index.json"
           dotnet nuget add source "$feed" --name github
           export NuGetPackageSourceCredentials_github="Username=${GITHUB_ACTOR};Password=${GH_TOKEN};ValidAuthenticationTypes=Basic"
@@ -76,12 +76,12 @@ jobs:
           index=$(curl -fsS --user "${GITHUB_ACTOR}:${GH_TOKEN}" "$feed")
           base=$(jq -er '.resources[] | select(.["@type"] == "PackageBaseAddress/3.0.0") | .["@id"]' <<<"$index")
           curl -fsSL --retry 6 --retry-delay 2 --retry-all-errors --user "${GITHUB_ACTOR}:${GH_TOKEN}" \
-            "${base%/}/safetynational.pathfinders.avro.contracts/${version}/safetynational.pathfinders.avro.contracts.${version}.nupkg" -o downloaded.nupkg
+            "${base%/}/open.contracts/${version}/open.contracts.${version}.nupkg" -o downloaded.nupkg
           cmp "$package" downloaded.nupkg
 
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" "$package" --repo "$GITHUB_REPOSITORY" --verify-tag \
-              --title "SafetyNational.Pathfinders.Avro.Contracts ${version}" --generate-notes
+              --title "Open.Contracts ${version}" --generate-notes
           elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[].name' | grep -Fxq "$(basename "$package")"; then
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$package")" --dir existing
